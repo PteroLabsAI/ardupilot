@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Builds the SITL programs PteroSim starts for its Manual control source (ArduCopter, ArduCopter heli, ArduPlane) into one folder:
+#   Linux: statically linked, so they run whatever the glibc;
+#   Cygwin: with the cyg*.dll they load, so they run on Windows without Cygwin.
+# Host setup: on Linux, Tools/environment_install/install-prereqs-ubuntu.sh; under Cygwin, the packages and pip modules
+# .github/workflows/cygwin_build.yml installs.
+#
+# usage: Tools/pterosim/build_sitl.sh <out dir> [jobs]
+set -euo pipefail
+
+out=$(realpath -m "$1")
+jobs=${2:-$(nproc)}
+cd "$(dirname "$0")/../.."
+
+case "$(uname -s)" in
+    Linux) configure=(--static); exe="" ;;
+    CYGWIN*) configure=(--toolchain x86_64-pc-cygwin); exe=".exe" ;;
+    *) echo "build_sitl.sh: no SITL build for $(uname -s)" >&2; exit 1 ;;
+esac
+
+python3 ./waf configure --board sitl "${configure[@]}"
+python3 ./waf copter heli plane -j"$jobs"
+
+mkdir -p "$out"
+for program in arducopter arducopter-heli arduplane; do
+    cp "build/sitl/bin/$program" "$out/$program$exe"
+done
+if [ -n "$exe" ]; then
+    for program in "$out"/*.exe; do
+        cygcheck "$program" | grep -oP 'cyg[^\s\\/]+\.dll' | sort -u | while read -r dll; do cp "/usr/bin/$dll" "$out/"; done
+    done
+fi
+git rev-parse HEAD > "$out/ardupilot_commit.txt"
