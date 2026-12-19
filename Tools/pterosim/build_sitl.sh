@@ -29,5 +29,12 @@ if [ -n "$exe" ]; then
     for program in "$out"/*.exe; do
         cygcheck "$program" | grep -oP 'cyg[^\s\\/]+\.dll' | sort -u | while read -r dll; do cp "/usr/bin/$dll" "$out/"; done
     done
+    # The Cygwin package each DLL came from, with its version: the source their licences offer is that version's.
+    for dll in "$out"/cyg*.dll; do
+        name=$(basename "$dll")
+        package=$(cygcheck -f "/usr/bin/$name")
+        [ -n "$package" ] || { echo "build_sitl.sh: no Cygwin package owns /usr/bin/$name" >&2; exit 1; }  # cygcheck says nothing and returns 0
+        echo "$name $package"
+    done > "$out/cygwin_packages.txt"
 fi
 git rev-parse HEAD > "$out/ardupilot_commit.txt"
