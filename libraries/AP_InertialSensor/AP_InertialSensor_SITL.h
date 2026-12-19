@@ -28,8 +28,8 @@ private:
     bool init_sensor(void);
     void timer_update();
     float gyro_drift(void) const;
-    void generate_accel();
-    void generate_gyro();
+    void generate_accel(uint64_t sample_us);
+    void generate_gyro(uint64_t sample_us);
     float get_temperature(void);
     void update_file();
     void update_from_frame();
