@@ -330,55 +330,48 @@ void AP_InertialSensor_SITL::timer_update(void)
 
     if (now >= next_accel_sample) {
         if (((1U << accel_instance) & sitl->accel_fail_mask) == 0) {
+            // a sample for each slot the frame passed, at the slot's time: a physics frame longer than a slot (JSON at
+            // 240 Hz against the 1000 Hz registered here) would leave the filters, designed for the registered rate,
+            // running on fewer samples, and the rate they learn from the samples stops when armed
+            for (uint64_t slot = next_accel_sample != 0 ? next_accel_sample : now; slot <= now;
+                 slot += 1000000UL / accel_sample_hz) {
 #if AP_SIM_INS_FILE_ENABLED
-            if (sitl->accel_file_rw == SITL::SIM::INSFileMode::INS_FILE_READ
-                || sitl->accel_file_rw == SITL::SIM::INSFileMode::INS_FILE_READ_STOP_ON_EOF) {
-                read_accel_from_file();
-            } else
+                if (sitl->accel_file_rw == SITL::SIM::INSFileMode::INS_FILE_READ
+                    || sitl->accel_file_rw == SITL::SIM::INSFileMode::INS_FILE_READ_STOP_ON_EOF) {
+                    read_accel_from_file(slot);
+                } else
 #endif
-            if (next_accel_sample == 0) {
-                generate_accel(now);
-            } else {
-                // a sample for each slot the frame passed, at the slot's time: a physics frame longer than a slot (JSON at
-                // 240 Hz against the 1000 Hz registered here) would leave the filters, designed for the registered rate,
-                // running on fewer samples, and the rate they learn from the samples stops when armed
-                for (uint64_t slot = next_accel_sample; slot <= now; slot += 1000000UL / accel_sample_hz) {
-                    generate_accel(slot);
-                }
+                generate_accel(slot);
             }
             if (next_accel_sample == 0) {
                 next_accel_sample = now + 1000000UL / accel_sample_hz;
-            } else {
-                while (now >= next_accel_sample) {
-                    next_accel_sample += 1000000UL / accel_sample_hz;
-                }
             }
+        }
+        // on while the sensor is failed too, once it has made a sample: its first sample back then comes past the
+        // backend's gap reset, not as a burst of the slots it missed
+        while (next_accel_sample != 0 && now >= next_accel_sample) {
+            next_accel_sample += 1000000UL / accel_sample_hz;
         }
     }
     if (now >= next_gyro_sample) {
         if (((1U << gyro_instance) & sitl->gyro_fail_mask) == 0) {
+            // a sample for each slot the frame passed, as for the accels above
+            for (uint64_t slot = next_gyro_sample != 0 ? next_gyro_sample : now; slot <= now;
+                 slot += 1000000UL / gyro_sample_hz) {
 #if AP_SIM_INS_FILE_ENABLED
-            if (sitl->gyro_file_rw == SITL::SIM::INSFileMode::INS_FILE_READ
-                || sitl->gyro_file_rw == SITL::SIM::INSFileMode::INS_FILE_READ_STOP_ON_EOF) {
-                read_gyro_from_file();
-            } else
+                if (sitl->gyro_file_rw == SITL::SIM::INSFileMode::INS_FILE_READ
+                    || sitl->gyro_file_rw == SITL::SIM::INSFileMode::INS_FILE_READ_STOP_ON_EOF) {
+                    read_gyro_from_file(slot);
+                } else
 #endif
-            if (next_gyro_sample == 0) {
-                generate_gyro(now);
-            } else {
-                // a sample for each slot the frame passed, as for the accels above
-                for (uint64_t slot = next_gyro_sample; slot <= now; slot += 1000000UL / gyro_sample_hz) {
-                    generate_gyro(slot);
-                }
+                generate_gyro(slot);
             }
-
             if (next_gyro_sample == 0) {
                 next_gyro_sample = now + 1000000UL / gyro_sample_hz;
-            } else {
-                while (now >= next_gyro_sample) {
-                    next_gyro_sample += 1000000UL / gyro_sample_hz;
-                }
             }
+        }
+        while (next_gyro_sample != 0 && now >= next_gyro_sample) {
+            next_gyro_sample += 1000000UL / gyro_sample_hz;
         }
     }
 }
@@ -454,7 +447,7 @@ void AP_InertialSensor_SITL::start()
   temporary method to use file as GPS data
  */
 #if AP_SIM_INS_FILE_ENABLED
-void AP_InertialSensor_SITL::read_gyro_from_file()
+void AP_InertialSensor_SITL::read_gyro_from_file(uint64_t sample_us)
 {
     if (gyro_fd == -1) {
         char namebuf[32];
@@ -470,7 +463,7 @@ void AP_InertialSensor_SITL::read_gyro_from_file()
     uint8_t nsamples = enable_fast_sampling(gyro_instance) ? 8 : 1;
     ssize_t ret = ::read(gyro_fd, buf, nsamples * 3 * sizeof(float));
     if (ret == (ssize_t)(nsamples * 3 * sizeof(float))) {
-        read_gyro(buf, nsamples);
+        read_gyro(buf, nsamples, sample_us);
     }
 
     if (ret <= 0) {
@@ -487,7 +480,7 @@ void AP_InertialSensor_SITL::read_gyro_from_file()
     }
 }
 
-void AP_InertialSensor_SITL::read_gyro(const float* buf, uint8_t nsamples)
+void AP_InertialSensor_SITL::read_gyro(const float* buf, uint8_t nsamples, uint64_t sample_us)
 {
     Vector3f gyro_accum;
 
@@ -504,7 +497,7 @@ void AP_InertialSensor_SITL::read_gyro(const float* buf, uint8_t nsamples)
     }
     gyro_accum /= nsamples;
     _rotate_and_correct_gyro(gyro_instance, gyro_accum);
-    _notify_new_gyro_raw_sample(gyro_instance, gyro_accum, AP_HAL::micros64());
+    _notify_new_gyro_raw_sample(gyro_instance, gyro_accum, sample_us);
 }
 
 void AP_InertialSensor_SITL::write_gyro_to_file(const Vector3f& gyro)
@@ -522,7 +515,7 @@ void AP_InertialSensor_SITL::write_gyro_to_file(const Vector3f& gyro)
     }
 }
 
-void AP_InertialSensor_SITL::read_accel_from_file()
+void AP_InertialSensor_SITL::read_accel_from_file(uint64_t sample_us)
 {
     if (accel_fd == -1) {
         char namebuf[32];
@@ -538,7 +531,7 @@ void AP_InertialSensor_SITL::read_accel_from_file()
     uint8_t nsamples = enable_fast_sampling(accel_instance) ? 4 : 1;
     ssize_t ret = ::read(accel_fd, buf, nsamples * 3 * sizeof(float));
     if (ret == (ssize_t)(nsamples * 3 * sizeof(float))) {
-        read_accel(buf, nsamples);
+        read_accel(buf, nsamples, sample_us);
     }
 
     if (ret <= 0) {
@@ -555,7 +548,7 @@ void AP_InertialSensor_SITL::read_accel_from_file()
     }
 }
 
-void AP_InertialSensor_SITL::read_accel(const float* buf, uint8_t nsamples)
+void AP_InertialSensor_SITL::read_accel(const float* buf, uint8_t nsamples, uint64_t sample_us)
 {
     Vector3f accel_accum;
 
@@ -573,7 +566,7 @@ void AP_InertialSensor_SITL::read_accel(const float* buf, uint8_t nsamples)
 
     accel_accum /= nsamples;
     _rotate_and_correct_accel(accel_instance, accel_accum);
-    _notify_new_accel_raw_sample(accel_instance, accel_accum, AP_HAL::micros64());
+    _notify_new_accel_raw_sample(accel_instance, accel_accum, sample_us);
 
     _publish_temperature(accel_instance, get_temperature());
 }

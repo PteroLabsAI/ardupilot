@@ -34,11 +34,11 @@ private:
     void update_file();
     void update_from_frame();
 #if AP_SIM_INS_FILE_ENABLED
-    void read_gyro(const float* buf, uint8_t nsamples);
-    void read_gyro_from_file();
+    void read_gyro(const float* buf, uint8_t nsamples, uint64_t sample_us);
+    void read_gyro_from_file(uint64_t sample_us);
     void write_gyro_to_file(const Vector3f& gyro);
-    void read_accel(const float* buf, uint8_t nsamples);
-    void read_accel_from_file();
+    void read_accel(const float* buf, uint8_t nsamples, uint64_t sample_us);
+    void read_accel_from_file(uint64_t sample_us);
     void write_accel_to_file(const Vector3f& accel);
 #endif
     SITL::SIM *sitl;
