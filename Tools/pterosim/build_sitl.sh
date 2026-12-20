@@ -19,7 +19,8 @@ case "$(uname -s)" in
 esac
 
 python3 ./waf configure --board sitl "${configure[@]}"
-python3 ./waf copter heli plane -j"$jobs"
+# One waf run per vehicle: in one run the plane step relinks arducopter-heli against ArduCopter libraries rebuilt as a multicopter.
+for vehicle in copter heli plane; do python3 ./waf "$vehicle" -j"$jobs"; done
 
 mkdir -p "$out"
 for program in arducopter arducopter-heli arduplane; do
