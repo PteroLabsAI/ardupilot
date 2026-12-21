@@ -46,7 +46,7 @@ bool AP_RCProtocol_UDP::init()
     if (!rc_in.reuseaddress()) {
         return false;
     }
-    if (!rc_in.bind("0.0.0.0", sitl->rcin_port)) {
+    if (!rc_in.bind("127.0.0.1", sitl->rcin_port)) {
         return false;
     }
     if (!rc_in.set_blocking(false)) {

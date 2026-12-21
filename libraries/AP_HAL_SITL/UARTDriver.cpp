@@ -339,6 +339,8 @@ void UARTDriver::_tcp_start_connection(uint16_t port, bool wait_for_connection)
             _listen_sockaddr.sin_port = htons(_sitlState->base_port() + port);
         }
         _listen_sockaddr.sin_family = AF_INET;
+        // PteroSim starts this SITL on the player's computer: a port open to the network brings up a firewall prompt
+        _listen_sockaddr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 
         _listen_fd = socket(AF_INET, SOCK_STREAM, 0);
         if (_listen_fd == -1) {
