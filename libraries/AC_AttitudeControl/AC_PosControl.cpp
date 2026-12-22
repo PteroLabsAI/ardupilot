@@ -547,7 +547,7 @@ void AC_PosControl::NE_init_controller()
     NE_init_offsets();
     
     // set roll, pitch lean angle targets to current attitude
-    const Vector3f &att_target_euler_rad = _attitude_control.get_att_target_euler_rad();
+    const Vector3f att_target_euler_rad = _attitude_control.get_lean_target_euler_rad();
     _roll_target_rad = att_target_euler_rad.x;
     _pitch_target_rad = att_target_euler_rad.y;
     _yaw_target_rad = att_target_euler_rad.z; // todo: this should be thrust vector heading, not yaw.
@@ -1621,7 +1621,7 @@ void AC_PosControl::accel_NE_mss_to_lean_angles_rad(float accel_n_mss, float acc
 void AC_PosControl::lean_angles_to_accel_NE_mss(float& accel_n_mss, float& accel_e_mss) const
 {
     // rotate our roll, pitch angles into lat/lon frame
-    Vector3f att_target_euler_rad = _attitude_control.get_att_target_euler_rad();
+    Vector3f att_target_euler_rad = _attitude_control.get_lean_target_euler_rad();
     att_target_euler_rad.z = _ahrs.yaw;
     Vector3f accel_ne_mss = lean_angles_rad_to_accel_NED_mss(att_target_euler_rad);
 
