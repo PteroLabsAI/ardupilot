@@ -111,7 +111,7 @@ void Copter::update_land_detector()
 #endif
 
         // check for aggressive flight requests - requested roll or pitch angle below 15 degrees
-        const Vector3f& angle_target_rad = attitude_control->get_att_target_euler_rad();
+        const Vector3f angle_target_rad = attitude_control->get_lean_target_euler_rad();
         bool large_angle_request = angle_target_rad.xy().length_squared() > sq(LAND_CHECK_LARGE_ANGLE_RAD);
         SET_LOG_FLAG(large_angle_request, LandDetectorLoggingFlag::LARGE_ANGLE_REQUEST);
 
@@ -298,7 +298,7 @@ void Copter::update_throttle_mix()
         // autopilot controlled throttle
 
         // check for aggressive flight requests - requested roll or pitch angle below 15 degrees
-        const Vector3f& angle_target_rad = attitude_control->get_att_target_euler_rad();
+        const Vector3f angle_target_rad = attitude_control->get_lean_target_euler_rad();
         bool large_angle_request = angle_target_rad.xy().length_squared() > sq(LAND_CHECK_LARGE_ANGLE_RAD);
 
         // check for large external disturbance - angle error over 30 degrees

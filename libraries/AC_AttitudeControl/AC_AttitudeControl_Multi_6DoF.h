@@ -82,10 +82,13 @@ public:
     void input_angle_step_bf_roll_pitch_yaw_rad(float roll_angle_step_bf_rad, float pitch_angle_step_bf_rad, float yaw_angle_step_bf_rad) override;
 
     // run lowest level body-frame rate controller and send outputs to the motors
-    void rate_controller_run() override;
+    void rate_controller_run_dt(const Vector3f& gyro_rads, float dt) override;
 
     // limiting lean angle based on throttle makes no sense for 6DoF, always allow 90 deg, return in centi-degrees
     float get_althold_lean_angle_max_rad() const override { return radians(90.0f); }
+
+    // the offsets are held, not leant by, and an axis with thrust of its own does not lean
+    Vector3f get_lean_target_euler_rad() const override;
 
     // set the attitude that will be used in 6DoF flight
     void set_offset_roll_pitch(float roll_deg, float pitch_deg) {

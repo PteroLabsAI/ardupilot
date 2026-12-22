@@ -330,6 +330,9 @@ public:
     Vector3f get_att_target_euler_cd() const { return _euler_angle_target_rad * degrees(100.0f); }
     const Vector3f & get_att_target_euler_rad() const { return _euler_angle_target_rad; }
 
+    // Return the euler angles in radians by which the target attitude leans to move the vehicle
+    virtual Vector3f get_lean_target_euler_rad() const { return _euler_angle_target_rad; }
+
     // Returns the target attitude quaternion used by the attitude controller.
     // This represents the desired orientation in NED earth frame.
     Quaternion get_attitude_target_quat() const { return _attitude_target; }

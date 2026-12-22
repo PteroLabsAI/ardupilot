@@ -48,7 +48,7 @@ void Copter::update_ground_effect_detector(void)
     }
 
     // landing logic
-    Vector3f angle_target_rad = attitude_control->get_att_target_euler_rad();
+    Vector3f angle_target_rad = attitude_control->get_lean_target_euler_rad();
     bool small_angle_request = cosf(angle_target_rad.x) * cosf(angle_target_rad.y) > cosf(radians(7.5f));
     Vector3f vel_ned_ms;
     bool xy_speed_low = AP::ahrs().get_velocity_NED(vel_ned_ms) && (vel_ned_ms.xy().length() < 1.25);

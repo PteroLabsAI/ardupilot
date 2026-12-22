@@ -11,7 +11,7 @@
 // rate commands result in the vehicle behaving as a ordinary copter.
 
 // run lowest level body-frame rate controller and send outputs to the motors
-void AC_AttitudeControl_Multi_6DoF::rate_controller_run() {
+void AC_AttitudeControl_Multi_6DoF::rate_controller_run_dt(const Vector3f& gyro_rads, float dt) {
 
     // pass current offsets to motors and run baseclass controller
     // motors require the offsets to know which way is up
@@ -27,7 +27,7 @@ void AC_AttitudeControl_Multi_6DoF::rate_controller_run() {
     }
     _motors.set_roll_pitch(roll_deg,pitch_deg);
 
-    AC_AttitudeControl_Multi::rate_controller_run();
+    AC_AttitudeControl_Multi::rate_controller_run_dt(gyro_rads, dt);
 }
 
 /*
@@ -78,6 +78,14 @@ void AC_AttitudeControl_Multi_6DoF::input_thrust_vector_heading_rad(const Vector
 
     // note that we are throwing away heading rate here
     input_euler_angle_roll_pitch_yaw_rad(angle_target.x, angle_target.y, heading_angle_rad, true);
+}
+
+Vector3f AC_AttitudeControl_Multi_6DoF::get_lean_target_euler_rad() const
+{
+    Vector3f euler_rad = get_att_target_euler_rad();
+    euler_rad.x = lateral_enable ? 0.0f : wrap_PI(euler_rad.x - radians(roll_offset_deg));
+    euler_rad.y = forward_enable ? 0.0f : wrap_PI(euler_rad.y - radians(pitch_offset_deg));
+    return euler_rad;
 }
 
 void AC_AttitudeControl_Multi_6DoF::set_forward_lateral_rad(float &euler_pitch_angle_rad, float &euler_roll_angle_rad)
