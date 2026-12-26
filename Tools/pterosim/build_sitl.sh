@@ -18,7 +18,8 @@ case "$(uname -s)" in
     *) echo "build_sitl.sh: no SITL build for $(uname -s)" >&2; exit 1 ;;
 esac
 
-python3 ./waf configure --board sitl "${configure[@]}"
+# ArduCopter holds its motors for 2 s after it arms, for the people at a real one's propellers (ArduCopter/config.h:44).
+CXXFLAGS="${CXXFLAGS:-} -DARMING_DELAY_SEC=0.0f" python3 ./waf configure --board sitl "${configure[@]}"
 # One waf run per vehicle: in one run the plane step relinks arducopter-heli against ArduCopter libraries rebuilt as a multicopter.
 for vehicle in copter heli plane; do python3 ./waf "$vehicle" -j"$jobs"; done
 
